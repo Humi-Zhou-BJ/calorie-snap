@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>热量拍照记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        :root {
+            --orange: #FF9500;
+            --orange-light: #FFB340;
+            --bg: #F2F2F7;
+            --card: #FFFFFF;
+            --text: #1C1C1E;
+            --text-secondary: #8E8E93;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--orange) 0%, var(--orange-light) 100%);
+            padding: 60px 20px 20px;
+            color: white;
+            border-radius: 0 0 24px 24px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        
+        .header .date {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        /* Today's Summary */
+        .summary-card {
+            background: var(--card);
+            margin: -30px 16px 16px;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .summary-row:last-child {
+            margin-bottom: 0;
+        }
+        
+        .calories-big {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--orange);
+        }
+        
+        .calories-big.over {
+            color: #FF3B30;
+        }
+        
+        .calories-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: #E5E5EA;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--orange);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-fill.over {
+            background: #FF3B30;
+        }
+        
+        .meal-breakdown {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        /* Camera Section */
+        .section {
+            padding: 16px;
+        }
+        
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            padding-left: 4px;
+        }
+        
+        .photo-area {
+            background: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        
+        .photo-preview {
+            width: 100%;
+            height: 220px;
+            background: #1C1C1E;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .photo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .photo-preview .placeholder {
+            color: #636366;
+            font-size: 48px;
+        }
+        
+        .photo-btn {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: var(--orange);
+            color: white;
+        }
+        
+        .btn-primary:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+        
+        .btn-secondary {
+            background: #E5E5EA;
+            color: var(--text);
+        }
+        
+        /* Form */
+        .form-card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .form-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .meal-select {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .meal-btn {
+            padding: 10px 16px;
+            border: 2px solid #E5E5EA;
+            border-radius: 10px;
+            background: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .meal-btn.active {
+            border-color: var(--orange);
+            background: rgba(255, 149, 0, 0.1);
+            color: var(--orange);
+            font-weight: 600;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #E5E5EA;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .form-input:focus {
+            border-color: var(--orange);
+        }
+        
+        .calorie-display {
+            text-align: center;
+            padding: 16px;
+            background: rgba(255, 149, 0, 0.1);
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+        
+        .calorie-display .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--orange);
+        }
+        
+        .calorie-display .hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        
+        /* Action Buttons */
+        .action-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        .btn-save {
+            background: var(--orange);
+            color: white;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .btn-memo {
+            background: white;
+            color: var(--orange);
+            padding: 14px;
+            border: 2px solid var(--orange);
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        /* History */
+        .history-item {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        
+        .history-img {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #E5E5EA;
+        }
+        
+        .history-info {
+            flex: 1;
+        }
+        
+        .history-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .history-meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .history-cal {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--orange);
+        }
+        
+        .history-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        
+        .delete-btn {
+            color: #FF3B30;
+            background: none;
+            border: none;
+            font-size: 13px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        
+        /* Tab Bar */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            border-top: 1px solid #E5E5EA;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            font-size: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .tab-btn.active {
+            color: var(--orange);
+        }
+        
+        .tab-btn .icon {
+            font-size: 22px;
+        }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px 32px;
+            border-radius: 12px;
+            font-size: 15px;
+            text-align: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+        
+        /* Page */
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        /* Empty State */
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        
+        /* Settings */
+        .settings-card {
+            background: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        
+        .settings-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid #E5E5EA;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+        
+        .settings-input {
+            width: 120px;
+            padding: 8px 12px;
+            border: 1px solid #E5E5EA;
+            border-radius: 8px;
+            text-align: right;
+            font-size: 15px;
+        }
+        
+        .settings-input:focus {
+            border-color: var(--orange);
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🍽️ 热量拍照</h1>
+        <div class="date" id="currentDate"></div>
+    </div>
+    
+    <!-- Summary Card -->
+    <div class="summary-card">
+        <div class="summary-row">
+            <div>
+                <div class="calories-label">今日摄入</div>
+                <div class="calories-big" id="todayCalories">0</div>
+            </div>
+            <div style="text-align: right;">
+                <div class="calories-label">目标</div>
+                <div class="calories-label" id="goalDisplay">2000 kcal</div>
+            </div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="meal-breakdown" id="mealBreakdown">
+            <span>🌅 早餐 0</span>
+            <span>☀️ 午餐 0</span>
+            <span>🌙 晚餐 0</span>
+            <span>🍿 零食 0</span>
+        </div>
+    </div>
+    
+    <!-- Page: Add -->
+    <div class="page active" id="pageAdd">
+        <div class="section">
+            <div class="section-title">📷 拍摄照片</div>
+            <div class="photo-area">
+                <div class="photo-preview" id="photoPreview">
+                    <span class="placeholder">📸</span>
+                </div>
+                <div class="photo-btn">
+                    <button class="btn btn-primary" onclick="takePhoto()">📷 拍照</button>
+                    <button class="btn btn-secondary" onclick="selectFromGallery()">🖼️ 相册</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">🍜 记录饮食</div>
+            <div class="form-card">
+                <div class="form-group">
+                    <label class="form-label">餐次</label>
+                    <div class="meal-select" id="mealSelect">
+                        <button class="meal-btn active" data-type="breakfast" onclick="selectMeal(this)">🌅 早餐</button>
+                        <button class="meal-btn" data-type="lunch" onclick="selectMeal(this)">☀️ 午餐</button>
+                        <button class="meal-btn" data-type="dinner" onclick="selectMeal(this)">🌙 晚餐</button>
+                        <button class="meal-btn" data-type="snack" onclick="selectMeal(this)">🍿 零食</button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">食物名称</label>
+                    <input type="text" class="form-input" id="foodName" placeholder="如：宫保鸡丁、米饭、苹果" oninput="estimateCalorie()">
+                </div>
+                
+                <div class="calorie-display">
+                    <div class="value" id="calorieValue">—</div>
+                    <div class="hint">自动估算热量（kcal）</div>
+                </div>
+                
+                <div class="action-btns">
+                    <button class="btn-save" onclick="saveRecord()">💾 保存记录</button>
+                    <button class="btn-memo" onclick="saveAndCopyMemo()">📝 保存并复制到备忘录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Page: History -->
+    <div class="page" id="pageHistory">
+        <div class="section">
+            <div class="section-title">📅 今日记录</div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+    
+    <!-- Page: Settings -->
+    <div class="page" id="pageSettings">
+        <div class="section">
+            <div class="section-title">⚙️ 设置</div>
+            <div class="settings-card">
+                <div class="settings-item">
+                    <span>每日热量目标</span>
+                    <input type="number" class="settings-input" id="goalInput" value="2000" onchange="updateGoal()">
+                </div>
+                <div class="settings-item" onclick="copyTodayToMemo()">
+                    <span>📝 同步今日到备忘录</span>
+                    <span style="color: var(--orange);">→</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">ℹ️ 关于</div>
+            <div class="settings-card">
+                <div class="settings-item">
+                    <span>版本</span>
+                    <span style="color: var(--text-secondary);">1.0.0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('add')">
+            <span class="icon">📷</span>
+            <span>记录</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('history')">
+            <span class="icon">📋</span>
+            <span>历史</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('settings')">
+            <span class="icon">⚙️</span>
+            <span>设置</span>
+        </button>
+    </div>
+    
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" accept="image/*" capture="environment" style="display: none;">
+    <input type="file" id="galleryInput" accept="image/*" style="display: none;">
+    
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        // ============ Data ============
+        const MEAL_ICONS = { breakfast: '🌅', lunch: '☀️', dinner: '🌙', snack: '🍿' };
+        const MEAL_NAMES = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '零食' };
+        
+        let currentMeal = 'breakfast';
+        let currentPhoto = null;
+        let records = JSON.parse(localStorage.getItem('foodRecords') || '[]');
+        let goal = parseInt(localStorage.getItem('dailyGoal') || '2000');
+        
+        // ============ Calorie Database ============
+        const calorieDB = {
+            '米饭': 116, '白米饭': 116, '粥': 46, '馒头': 223, '面条': 284, '挂面': 347,
+            '包子': 227, '饺子': 242, '煎饼': 333, '烧饼': 304,
+            '青菜': 14, '白菜': 17, '菠菜': 20, '西兰花': 34, '花菜': 20, '土豆': 76,
+            '红薯': 99, '玉米': 112, '胡萝卜': 35, '番茄': 15, '西红柿': 15,
+            '黄瓜': 15, '生菜': 13, '苦瓜': 17, '茄子': 21, '豆角': 34,
+            '藕': 47, '蘑菇': 24, '香菇': 19, '木耳': 21,
+            '猪肉': 143, '五花肉': 395, '排骨': 278, '瘦肉': 143, '牛肉': 125,
+            '牛排': 271, '羊肉': 143, '鸡腿': 181, '鸡胸': 133, '鸡肉': 167,
+            '鸭肉': 240, '鹅肉': 251, '鱼': 90, '虾': 85, '虾仁': 48,
+            '蟹': 97, '鸡蛋': 144,
+            '豆腐': 81, '豆浆': 33, '豆花': 59, '毛豆': 131, '黄豆': 390,
+            '苹果': 52, '香蕉': 93, '橙子': 47, '葡萄': 67, '西瓜': 30,
+            '草莓': 32, '芒果': 65, '猕猴桃': 61, '火龙果': 55,
+            '奶茶': 78, '咖啡': 1, '可乐': 42, '酸奶': 72, '牛奶': 42,
+            '饼干': 435, '薯片': 547, '巧克力': 546, '冰淇淋': 207,
+            '蛋糕': 374, '面包': 265, '披萨': 266,
+            '宫保鸡丁': 197, '鱼香肉丝': 211, '回锅肉': 310, '红烧肉': 478,
+            '糖醋里脊': 263, '麻婆豆腐': 141, '酸菜鱼': 125,
+            '汉堡': 295, '三明治': 250, '寿司': 145, '炒饭': 189,
+            '炒面': 172, '火锅': 180, '烤肉': 293, '炸鸡': 298,
+            '紫菜蛋花汤': 20, '番茄蛋汤': 25, '排骨汤': 58, '鸡汤': 38,
+            '沙拉': 35, '牛油果': 160, '藜麦': 120, '鸡翅': 203,
+            '皮蛋瘦肉粥': 90, '小笼包': 224, '生煎': 280,
+        };
+        
+        // ============ Init ============
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('zh-CN', { 
+            year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' 
+        });
+        document.getElementById('goalInput').value = goal;
+        document.getElementById('goalDisplay').textContent = goal + ' kcal';
+        
+        // Auto detect meal type by time
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 10) currentMeal = 'breakfast';
+        else if (hour >= 10 && hour < 14) currentMeal = 'lunch';
+        else if (hour >= 17 && hour < 21) currentMeal = 'dinner';
+        else currentMeal = 'snack';
+        
+        updateMealButtons();
+        refreshSummary();
+        renderHistory();
+        
+        // ============ Photo ============
+        function takePhoto() {
+            document.getElementById('fileInput').click();
+        }
+        
+        function selectFromGallery() {
+            document.getElementById('galleryInput').click();
+        }
+        
+        document.getElementById('fileInput').addEventListener('change', handlePhoto);
+        document.getElementById('galleryInput').addEventListener('change', handlePhoto);
+        
+        function handlePhoto(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                currentPhoto = event.target.result;
+                document.getElementById('photoPreview').innerHTML = `<img src="${currentPhoto}">`;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // ============ Meal Selection ============
+        function selectMeal(btn) {
+            currentMeal = btn.dataset.type;
+            updateMealButtons();
+        }
+        
+        function updateMealButtons() {
+            document.querySelectorAll('.meal-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.type === currentMeal);
+            });
+        }
+        
+        // ============ Calorie Estimate ============
+        function estimateCalorie() {
+            const name = document.getElementById('foodName').value.trim();
+            if (!name) {
+                document.getElementById('calorieValue').textContent = '—';
+                return;
+            }
+            
+            let calories = calorieDB[name.toLowerCase()];
+            if (!calories) {
+                // Fuzzy match
+                const keys = Object.keys(calorieDB);
+                for (let key of keys) {
+                    if (name.includes(key) || key.includes(name)) {
+                        calories = calorieDB[key];
+                        break;
+                    }
+                }
+            }
+            
+            if (!calories) {
+                // Default estimate based on keywords
+                if (name.includes('饭') || name.includes('粥')) calories = 116;
+                else if (name.includes('面') || name.includes('粉')) calories = 284;
+                else if (name.includes('肉')) calories = 160;
+                else if (name.includes('菜') || name.includes('蔬')) calories = 20;
+                else if (name.includes('汤')) calories = 40;
+                else if (name.includes('水果') || name.includes('苹') || name.includes('蕉')) calories = 55;
+                else calories = 150;
+            }
+            
+            document.getElementById('calorieValue').textContent = calories;
+        }
+        
+        function getCalorie() {
+            const text = document.getElementById('calorieValue').textContent;
+            return text === '—' ? 0 : parseInt(text);
+        }
+        
+        // ============ Save ============
+        function saveRecord() {
+            const name = document.getElementById('foodName').value.trim();
+            if (!name) {
+                showToast('请输入食物名称');
+                return;
+            }
+            
+            const calories = getCalorie();
+            const record = {
+                id: Date.now(),
+                timestamp: new Date().toISOString(),
+                photo: currentPhoto,
+                meal: currentMeal,
+                name: name,
+                calories: calories
+            };
+            
+            records.unshift(record);
+            localStorage.setItem('foodRecords', JSON.stringify(records));
+            
+            showToast('✅ 保存成功！');
+            resetForm();
+            refreshSummary();
+            renderHistory();
+        }
+        
+        function saveAndCopyMemo() {
+            const name = document.getElementById('foodName').value.trim();
+            if (!name) {
+                showToast('请输入食物名称');
+                return;
+            }
+            
+            // Save first
+            saveRecord();
+            
+            // Copy to clipboard
+            const mealName = MEAL_NAMES[currentMeal];
+            const mealIcon = MEAL_ICONS[currentMeal];
+            const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            const calories = getCalorie();
+            
+            const text = `${mealIcon} ${mealName}｜${time}\n食物：${name}\n热量：${calories} kcal`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('📝 已复制到剪贴板，打开备忘录粘贴保存！');
+            }).catch(() => {
+                showToast('复制失败，请手动复制');
+            });
+        }
+        
+        function resetForm() {
+            currentPhoto = null;
+            document.getElementById('photoPreview').innerHTML = '<span class="placeholder">📸</span>';
+            document.getElementById('foodName').value = '';
+            document.getElementById('calorieValue').textContent = '—';
+            document.getElementById('fileInput').value = '';
+            document.getElementById('galleryInput').value = '';
+        }
+        
+        // ============ History ============
+        function renderHistory() {
+            const today = new Date().toDateString();
+            const todayRecords = records.filter(r => new Date(r.timestamp).toDateString() === today);
+            
+            if (todayRecords.length === 0) {
+                document.getElementById('historyList').innerHTML = `
+                    <div class="empty">
+                        <div class="icon">📷</div>
+                        <div>今日还没有饮食记录<br>快去拍照记录吧！</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            todayRecords.forEach(record => {
+                const time = new Date(record.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                html += `
+                    <div class="history-item">
+                        ${record.photo ? `<img class="history-img" src="${record.photo}">` : '<div class="history-img"></div>'}
+                        <div class="history-info">
+                            <div class="history-name">${MEAL_ICONS[record.meal]} ${record.name}</div>
+                            <div class="history-meta">${MEAL_NAMES[record.meal]}</div>
+                            <div class="history-time">${time}</div>
+                            <button class="delete-btn" onclick="deleteRecord(${record.id})">🗑️ 删除</button>
+                        </div>
+                        <div class="history-cal">${record.calories}</div>
+                    </div>
+                `;
+            });
+            document.getElementById('historyList').innerHTML = html;
+        }
+        
+        function deleteRecord(id) {
+            if (!confirm('确定删除这条记录？')) return;
+            records = records.filter(r => r.id !== id);
+            localStorage.setItem('foodRecords', JSON.stringify(records));
+            refreshSummary();
+            renderHistory();
+        }
+        
+        // ============ Summary ============
+        function refreshSummary() {
+            const today = new Date().toDateString();
+            const todayRecords = records.filter(r => new Date(r.timestamp).toDateString() === today);
+            const total = todayRecords.reduce((sum, r) => sum + r.calories, 0);
+            
+            const remaining = goal - total;
+            const caloriesEl = document.getElementById('todayCalories');
+            caloriesEl.textContent = total;
+            caloriesEl.classList.toggle('over', remaining < 0);
+            
+            const progress = Math.min(total / goal, 1);
+            const progressEl = document.getElementById('progressFill');
+            progressEl.style.width = (progress * 100) + '%';
+            progressEl.classList.toggle('over', total > goal);
+            
+            // Meal breakdown
+            const breakdown = { breakfast: 0, lunch: 0, dinner: 0, snack: 0 };
+            todayRecords.forEach(r => breakdown[r.meal] += r.calories);
+            
+            document.getElementById('mealBreakdown').innerHTML = `
+                <span>🌅 早餐 ${breakdown.breakfast}</span>
+                <span>☀️ 午餐 ${breakdown.lunch}</span>
+                <span>🌙 晚餐 ${breakdown.dinner}</span>
+                <span>🍿 零食 ${breakdown.snack}</span>
+            `;
+        }
+        
+        // ============ Settings ============
+        function updateGoal() {
+            goal = parseInt(document.getElementById('goalInput').value) || 2000;
+            localStorage.setItem('dailyGoal', goal);
+            document.getElementById('goalDisplay').textContent = goal + ' kcal';
+            refreshSummary();
+        }
+        
+        function copyTodayToMemo() {
+            const today = new Date().toDateString();
+            const todayRecords = records.filter(r => new Date(r.timestamp).toDateString() === today);
+            
+            if (todayRecords.length === 0) {
+                showToast('今日暂无记录');
+                return;
+            }
+            
+            const total = todayRecords.reduce((sum, r) => sum + r.calories, 0);
+            const dateStr = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+            
+            let text = `📊 每日热量汇总｜${dateStr}\n`;
+            text += '═'.repeat(14) + '\n\n';
+            
+            ['breakfast', 'lunch', 'dinner', 'snack'].forEach(meal => {
+                const mealRecords = todayRecords.filter(r => r.meal === meal);
+                if (mealRecords.length > 0) {
+                    const mealCal = mealRecords.reduce((sum, r) => sum + r.calories, 0);
+                    text += `${MEAL_ICONS[meal]} ${MEAL_NAMES[meal]}｜${mealCal} kcal\n`;
+                    mealRecords.forEach(r => {
+                        text += `  • ${r.name} — ${r.calories} kcal\n`;
+                    });
+                    text += '\n';
+                }
+            });
+            
+            text += '─'.repeat(14) + '\n';
+            text += `🔥 今日总热量：${total} kcal\n`;
+            
+            const remaining = goal - total;
+            if (remaining >= 0) {
+                text += `📌 目标 ${goal} kcal｜剩余 ${remaining} kcal\n`;
+            } else {
+                text += `📌 目标 ${goal} kcal｜超出 ${Math.abs(remaining)} kcal\n`;
+            }
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('📝 已复制到剪贴板，打开备忘录粘贴保存！');
+            }).catch(() => {
+                showToast('复制失败，请手动复制');
+            });
+        }
+        
+        // ============ Tab ============
+        function switchTab(tab) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById('page' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+            document.querySelectorAll('.tab-btn')[tab === 'add' ? 0 : tab === 'history' ? 1 : 2].classList.add('active');
+            
+            if (tab === 'history') renderHistory();
+        }
+        
+        // ============ Toast ============
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+    </script>
+</body>
+</html>
